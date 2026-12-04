@@ -447,10 +447,6 @@ echo -e "${BLUE}     BadAssKali Bootstrap${NC}"
 echo -e "${BLUE}==================================${NC}"
 echo
 
-if [[ ${EUID:-$(id -u)} -eq 0 ]]; then
-    die "Do not run install.sh with sudo; run it as your normal user."
-fi
-
 [[ -d "$ROOT_DIR/modules" ]] || die "modules directory not found."
 
 echo "Profile: $PROFILE"
@@ -465,6 +461,10 @@ if $DRY_RUN; then
     fi
     [[ -z "$ADDONS" ]] || echo "Add-ons: $ADDONS"
     exit 0
+fi
+
+if [[ ${EUID:-$(id -u)} -eq 0 ]]; then
+    die "Do not run install.sh with sudo; run it as your normal user."
 fi
 
 if ! $ASSUME_YES; then
