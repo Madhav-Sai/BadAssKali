@@ -1,0 +1,14 @@
+#!/bin/bash
+# Trust Burp's CA in Firefox only. Run while Burp is open (proxy on 127.0.0.1:8080).
+set -e
+D="$HOME/.local/share/badasskali"; C="$D/burp-ca.der"; F=/usr/lib/firefox-esr/distribution/policies.json
+ss -ltn | grep -qE '127.0.0.1:8080\b' || { echo "Burp proxy isn't running on 127.0.0.1:8080 - open Burp first."; exit 1; }
+mkdir -p "$D"; curl -s -x http://127.0.0.1:8080 http://burp/cert -o "$C"
+openssl x509 -inform DER -in "$C" -noout -subject
+sudo python3 -I - "$F" "$C" <<'PY'
+import json, sys
+f, c = sys.argv[1], sys.argv[2]; d = json.load(open(f))
+d["policies"]["Certificates"] = {"Install": [c]}
+json.dump(d, open(f, "w"), indent=2)
+PY
+echo "Done. Restart Firefox, then switch FoxyProxy to 'Burp'."

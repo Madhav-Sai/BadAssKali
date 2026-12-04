@@ -1,0 +1,24 @@
+configuration {
+  modi: "drun,run,window,filebrowser";
+  show-icons: true; icon-theme: "Papirus-Dark";
+  font: "JetBrainsMono Nerd Font 11";
+  display-drun: " 󰀻 Apps "; display-run: "  Run "; display-window: " 󰖯 Windows "; display-filebrowser: " 󰉋 Files ";
+  drun-display-format: "{name}";
+}
+* {
+  bg: #1e1e2ef2; bg-alt: #313244; fg: #cdd6f4; accent: #89b4fa; muted: #6c7086;
+  background-color: transparent; text-color: @fg;
+}
+window { width: 640px; border: 2px; border-color: @accent; border-radius: 14px; background-color: @bg; }
+mainbox { padding: 14px; spacing: 10px; }
+inputbar { children: [prompt, entry]; background-color: @bg-alt; border-radius: 10px; padding: 10px; spacing: 10px; }
+prompt { text-color: @accent; }
+entry { placeholder: "search..."; placeholder-color: @muted; }
+listview { lines: 9; columns: 1; spacing: 4px; scrollbar: false; }
+element { padding: 8px 10px; border-radius: 8px; spacing: 10px; }
+element-icon { size: 22px; }
+element selected { background-color: @accent; text-color: #11111b; }
+element-text { text-color: inherit; }
+mode-switcher { spacing: 8px; }
+button { padding: 6px; border-radius: 8px; background-color: @bg-alt; text-color: @muted; }
+button selected { background-color: @accent; text-color: #11111b; }

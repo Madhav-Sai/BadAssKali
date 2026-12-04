@@ -1,0 +1,23 @@
+#!/bin/bash
+# XFCE genmon: LAN IP | VPN IP | target | engagement  (Catppuccin Mocha colors)
+st="${XDG_STATE_HOME:-$HOME/.local/state}/badasskali"
+ipof() { ip -4 -o addr show "$1" 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | head -1; }
+lan_if=$(ip route show default 2>/dev/null | awk '{print $5; exit}')
+lan=$(ipof "$lan_if")
+vpn_if=$(ip -o link show 2>/dev/null | awk -F': ' '$2 ~ /^(tun|wg|tap)/ {print $2; exit}' | cut -d@ -f1)
+vpn=$(ipof "$vpn_if")
+tgt=$(cat "$st/target" 2>/dev/null)
+eng=$(basename "$(cat "$st/current-engagement" 2>/dev/null)" 2>/dev/null)
+out=""
+[ -n "$lan" ] && out+="<span foreground='#89b4fa'>󰈀 $lan</span>"
+if [ -n "$vpn" ]; then out+="  <span foreground='#a6e3a1'>󰖂 $vpn</span>"; else out+="  <span foreground='#6c7086'>󰖂 off</span>"; fi
+[ -n "$tgt" ] && out+="  <span foreground='#f38ba8'>󰓾 $tgt</span>"
+[ -n "$eng" ] && out+="  <span foreground='#f9e2af'>󰉋 $eng</span>"
+copy=${vpn:-$lan}
+echo "<txt> $out </txt>"
+echo "<tool>LAN ($lan_if): ${lan:-none}
+VPN (${vpn_if:-none}): ${vpn:-disconnected}
+Target: ${tgt:-none (set with: settarget IP)}
+Engagement: ${eng:-none (bak-engage use NAME)}
+Click to copy ${vpn:+VPN }IP</tool>"
+echo "<txtclick>sh -c 'printf %s $copy | xclip -selection clipboard; notify-send -i edit-copy \"Copied $copy\"'</txtclick>"

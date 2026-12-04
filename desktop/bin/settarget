@@ -1,0 +1,5 @@
+#!/bin/bash
+# settarget IP  -> shows in panel, exported as $TARGET in new zsh prompts
+st="${XDG_STATE_HOME:-$HOME/.local/state}/badasskali"; mkdir -p "$st"
+if [ -z "$1" ]; then cat "$st/target" 2>/dev/null || echo "no target set"; exit; fi
+printf '%s' "$1" > "$st/target"; echo "target -> $1"

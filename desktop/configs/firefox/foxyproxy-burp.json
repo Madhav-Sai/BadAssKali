@@ -1,0 +1,12 @@
+{
+  "mode": "disable",
+  "data": [
+    {
+      "active": true, "title": "Burp", "type": "http",
+      "hostname": "127.0.0.1", "port": "8080",
+      "username": "", "password": "", "cc": "", "city": "",
+      "color": "#89b4fa", "pac": "", "pacString": "", "proxyDNS": true,
+      "include": [], "exclude": [], "tabProxy": []
+    }
+  ]
+}

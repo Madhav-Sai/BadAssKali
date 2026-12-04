@@ -1,0 +1,132 @@
+# BadAssKali desktop: extra Kali packages (one per line, # comments ignored).
+# install-desktop.sh skips any name apt doesn't know, so this list is safe on
+# Debian/Ubuntu too (Kali-only names are just skipped).
+
+# --- desktop look & UX ---
+papirus-icon-theme
+fonts-inter
+conky-all
+rofi
+picom
+copyq
+flameshot
+xclip
+libnotify-bin
+xfce4-genmon-plugin
+xfce4-whiskermenu-plugin
+xfce4-pulseaudio-plugin
+imagemagick
+python3-pil
+python3-numpy
+
+# --- Kali tool collections ---
+kali-tools-web
+kali-tools-passwords
+kali-tools-reverse-engineering
+kali-tools-information-gathering
+kali-tools-vulnerability
+kali-tools-post-exploitation
+kali-tools-reporting
+kali-tools-database
+kali-tools-exploitation
+kali-tools-windows-resources
+
+# --- web / proxy ---
+burpsuite
+zaproxy
+caido
+mitmproxy
+nikto
+sqlmap
+wapiti
+whatweb
+seclists
+
+# --- AD / Windows / C2 / pivoting ---
+bloodhound
+bloodhound-ce-python
+responder
+evil-winrm
+ligolo-ng
+chisel
+penelope
+sliver
+havoc
+villain
+powershell-empire
+starkiller
+peass
+windows-binaries
+ncat-w32
+powercat
+nishang
+enum4linux-ng
+smbmap
+coercer
+bloodyad
+python3-ldapdomaindump
+proxychains4
+
+# --- cracking / RE / mobile ---
+hashcat
+john
+hydra
+crunch
+gdb
+radare2
+ghidra
+apktool
+jadx
+dex2jar
+
+# --- OSINT / recon ---
+theharvester
+recon-ng
+whois
+lynis
+
+# --- VPN / remote ---
+openvpn
+wireguard-tools
+network-manager-openvpn-gnome
+remmina
+freerdp3-x11
+
+# --- dev / containers ---
+code-oss
+golang
+nodejs
+npm
+sqlite3
+clang
+cmake
+ninja-build
+git-lfs
+docker.io
+docker-compose
+podman
+buildah
+skopeo
+postgresql-client
+redis-tools
+
+# --- notes / reporting / productivity ---
+obsidian
+cherrytree
+keepassxc
+pandoc
+graphviz
+plantuml
+poppler-utils
+syncthing
+rclone
+age
+
+# --- CLI utilities ---
+duf
+glances
+multitail
+pv
+parallel
+socat
+rlwrap

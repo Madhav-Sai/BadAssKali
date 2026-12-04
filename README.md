@@ -167,6 +167,18 @@ atuin import auto
 
 Choose **Lean**, **Unicode**, and **Two Line** in the Powerlevel10k wizard for the intended look.
 
+## 🖥️ Desktop Workstation (Kali XFCE)
+
+Turn the whole Kali desktop into a VAPT / lab workstation: Catppuccin-blue theme, 4K wallpaper, themed login screen, a top-panel LAN/VPN/target widget, an auto-hiding app dock, a Conky HUD, Rofi, CopyQ, Flameshot, shortcuts, tuned tmux and Ghostty, pentest Firefox extensions with a Burp profile, and the full set of Kali tool collections.
+
+```bash
+./desktop/install-desktop.sh        # run from a terminal inside your XFCE session, after ./install.sh
+```
+
+<img src="assets/desktop-wallpaper-preview.jpg" alt="BadAssKali desktop wallpaper" width="100%" />
+
+The full guide covers every step, how to do each one by hand, the fixes we hit and how to undo it all: **[docs/DESKTOP.md](docs/DESKTOP.md)**.
+
 ## 🎮 Quick Commands
 
 | Command | What it does |
