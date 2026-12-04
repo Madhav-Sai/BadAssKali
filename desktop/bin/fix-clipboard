@@ -1,0 +1,15 @@
+#!/bin/bash
+# Restart host<->VM clipboard sync (VMware Tools user daemon) and CopyQ.
+# Use when copy/paste between the host and this VM stops working.
+pkill -u "$USER" -f 'vmtoolsd -n vmusr' 2>/dev/null
+pkill -u "$USER" -x copyq 2>/dev/null
+sleep 1
+if [ -x /usr/bin/vmware-user-suid-wrapper ]; then
+    setsid -f /usr/bin/vmware-user-suid-wrapper >/dev/null 2>&1
+else
+    echo "open-vm-tools-desktop is not installed: sudo apt install open-vm-tools-desktop (then log out/in)"
+fi
+command -v copyq >/dev/null && setsid -f copyq >/dev/null 2>&1
+sleep 2
+pgrep -u "$USER" -f 'vmtoolsd -n vmusr' >/dev/null && echo "clipboard sync restarted" || echo "vmware user daemon not running"
+echo "Still broken? In VMware on the host: VM > Settings > Options > Guest Isolation > enable copy and paste."

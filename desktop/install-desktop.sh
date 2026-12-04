@@ -141,6 +141,8 @@ do_packages() {
         [[ -z $p ]] && continue
         apt-cache show "$p" >/dev/null 2>&1 && list+=("$p") || warn "not available, skipping: $p"
     done <"$ROOT/packages.txt"
+    # host<->VM clipboard and drag-and-drop on VMware
+    [[ "$(systemd-detect-virt 2>/dev/null)" == "vmware" ]] && list+=(open-vm-tools open-vm-tools-desktop)
     log "Installing ${#list[@]} packages (several GB on a fresh Kali)..."
     if ! sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y \
         -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "${list[@]}"; then
@@ -264,7 +266,7 @@ do_helpers() {
     step "helper commands -> ~/.local/bin"
     mkdir -p "$HOME/.local/bin" "$HOME/vpn" "$HOME/tmux-logs" "$HOME/Pictures/Screenshots"
     install -m 755 "$ROOT"/bin/* "$HOME/.local/bin/"
-    log "settarget, cleartarget, vpn, bak-panel-net, bak-burp-cert installed"
+    log "settarget, cleartarget, vpn, bak-panel-net, bak-burp-cert, fix-clipboard installed"
 }
 
 do_shell() {
@@ -385,7 +387,7 @@ do_dock() {
     local DOCK_GROUPS=(
         "com.mitchellh.ghostty|ghostty firefox-esr thunar|org.xfce.Thunar"
         "kali-burpsuite|burpsuite kali-zaproxy|zaproxy|org.zaproxy.ZAP caido|kali-caido kali-bloodhound-start|kali-bloodhound kali-wireshark|org.wireshark.Wireshark|wireshark kali-ghidra|ghidra"
-        "obsidian|md.obsidian.Obsidian cherrytree|kali-cherrytree kali-code-oss|code-oss org.flameshot.Flameshot|flameshot org.keepassxc.KeePassXC|keepassxc org.remmina.Remmina|remmina"
+        "md.obsidian.Obsidian|obsidian cherrytree|kali-cherrytree kali-code-oss|code-oss org.flameshot.Flameshot|flameshot org.keepassxc.KeePassXC|keepassxc org.remmina.Remmina|remmina"
     )
     xfce4-panel --quit 2>/dev/null; sleep 2
     for gi in "${!DOCK_GROUPS[@]}"; do

@@ -89,6 +89,7 @@ Ghostty is also the XFCE default terminal.
 | `www` | Lists Windows binaries and serves the current folder on port 8000 |
 | `myip` | LAN and VPN IPs |
 | `bak-burp-cert` | Trusts Burp's CA **in Firefox only** (open Burp first) |
+| `fix-clipboard` | Restarts host↔VM copy/paste (VMware Tools user daemon) and CopyQ |
 
 ### tmux (prefix stays `Ctrl+b`)
 | Key | Action |
@@ -279,6 +280,8 @@ Log out and back in. This applies the theme to open apps, the dock, the autostar
 | Atuin doesn't start | Add `~/.atuin/bin` to PATH (step 0) |
 | Ghostty shortcut does nothing | The desktop session PATH may lack `~/.local/bin`. The installer uses Ghostty's full path. |
 | Purple bits left over | Everything uses blue `#89b4fa`, with sapphire `#74c7ec` as the second accent. Run `grep -r cba6f7 ~/.config ~/.tmux.conf` to find any purple (`cba6f7`) left behind. |
+| Copy/paste between host and VM stopped, or `Ctrl+Shift+V` pastes nothing in Ghostty | Run `fix-clipboard`. If it still fails, enable copy and paste in VMware on the host: VM → Settings → Options → Guest Isolation. |
+| Obsidian missing from the dock after you install a newer `.deb` | Re-run `./desktop/install-desktop.sh --only dock`. It uses the official `md.obsidian.Obsidian` launcher (`/opt/Obsidian`). |
 | Burp HTTPS warnings in Firefox | Run `bak-burp-cert` while Burp is open, then restart Firefox |
 
 ## Undo
