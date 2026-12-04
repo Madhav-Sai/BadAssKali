@@ -13,15 +13,18 @@ terminal install. You can reproduce it with one script or do each step by hand.
 
 ## TL;DR
 
+On a new system, from a terminal **inside your XFCE desktop**:
+
 ```bash
-# 1. Base terminal setup
-./install.sh --yes
-
-# 2. Desktop + extra tools. Run from a terminal INSIDE your XFCE session.
-./desktop/install-desktop.sh
-
-# 3. Log out and back in once.
+git clone https://github.com/Madhav-Sai/BadAssKali.git
+cd BadAssKali
+./install.sh          # the default "full" profile includes the desktop (module 21)
+# then log out and back in once
 ```
+
+`./install.sh` also pins the Kali mirror to `kali.download` automatically, so the 403 problem below doesn't break a fresh install.
+If you ran the installer over SSH (no display), the theme, panel and dock steps are skipped. Finish them later from inside XFCE with `./desktop/install-desktop.sh`.
+Use `./install.sh --no-desktop` to leave the desktop alone.
 
 Options:
 

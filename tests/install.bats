@@ -35,6 +35,22 @@ setup() {
     [[ "$output" == *"20-recon-workflow.sh"* ]]
 }
 
+@test "full profile includes the desktop module and --no-desktop removes it" {
+    run "$REPO_ROOT/install.sh" --profile full --dry-run
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"21-desktop.sh"* ]]
+    run "$REPO_ROOT/install.sh" --no-desktop --dry-run
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"21-desktop.sh"* ]]
+}
+
+@test "pentest and terminal profiles do not change the desktop" {
+    run "$REPO_ROOT/install.sh" --profile pentest --dry-run
+    [[ "$output" != *"21-desktop.sh"* ]]
+    run "$REPO_ROOT/install.sh" --profile terminal --dry-run
+    [[ "$output" != *"21-desktop.sh"* ]]
+}
+
 @test "terminal profile does not silently install pentest workflow modules" {
     run "$REPO_ROOT/install.sh" --profile terminal --dry-run
     [ "$status" -eq 0 ]

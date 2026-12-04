@@ -26,6 +26,7 @@ MODULES=(
     18-autorecon.sh
     19-engagement-workspace.sh
     20-recon-workflow.sh
+    21-desktop.sh
 )
 
 GREEN="\033[0;32m"
@@ -78,12 +79,13 @@ Profiles:
   --profile core       Shell, prompt, fonts, aliases, and configs
   --profile terminal   Core plus Rust, Ghostty, Atuin, Yazi, tmux, and tools
   --profile pentest    Complete pentesting workflow and engagement UX
-  --profile full       Everything (currently equivalent to pentest; default)
+  --profile full       Everything: pentest plus the XFCE desktop workstation (default)
 
 Module selection:
   --only LIST          Run only comma-separated module names or numbers
   --skip LIST          Skip comma-separated module names or numbers
   --no-ghostty         Shortcut for --skip 07
+  --no-desktop         Shortcut for --skip 21 (XFCE theme, panel, dock, extra tools)
   --list-modules       Show modules and profile membership, then exit
   --addons LIST        Install comma-separated optional add-on bundles
   --list-addons        Show optional add-on bundles, then exit
@@ -177,10 +179,10 @@ profile_includes() {
             [[ "$number" =~ ^(00|01|02|03|04|05|12|13|16)$ ]]
             ;;
         terminal)
-            [[ ! "$number" =~ ^(15|17|18|19|20)$ ]]
+            [[ ! "$number" =~ ^(15|17|18|19|20|21)$ ]]
             ;;
         pentest)
-            return 0
+            [[ "$number" != "21" ]]
             ;;
         full)
             return 0
@@ -197,7 +199,8 @@ list_modules() {
         terminal="yes"
         pentest="yes"
         [[ "$number" =~ ^(00|01|02|03|04|05|12|13|16)$ ]] && core="yes"
-        [[ "$number" =~ ^(15|17|18|19|20)$ ]] && terminal="-"
+        [[ "$number" =~ ^(15|17|18|19|20|21)$ ]] && terminal="-"
+        [[ "$number" == "21" ]] && pentest="-"
         printf '%-4s %-30s %-6s %-9s %-8s %-5s\n' "$number" "$module" "$core" "$terminal" "$pentest" "yes"
     done
 }
@@ -288,6 +291,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --no-ghostty)
             SKIP_MODULES+=("07-ghostty.sh")
+            shift
+            ;;
+        --no-desktop)
+            SKIP_MODULES+=("21-desktop.sh")
             shift
             ;;
         --addons)

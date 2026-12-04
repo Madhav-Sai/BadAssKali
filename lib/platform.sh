@@ -138,9 +138,22 @@ pkg_update() {
     printf '%s\n' "$now" >"$stamp"
 }
 
+# http.kali.org redirects to a random mirror; some return 403 and break installs.
+# Pin the official CDN (kali.download) instead. Backup: *.pre-badasskali
+_pin_kali_mirror() {
+    local f
+    for f in /etc/apt/sources.list.d/kali.sources /etc/apt/sources.list; do
+        if [[ ! -f "$f" ]] || ! grep -q 'http://http.kali.org/kali' "$f"; then continue; fi
+        sudo cp -n "$f" "$f.pre-badasskali"
+        sudo sed -i 's#http://http.kali.org/kali#http://kali.download/kali#g' "$f"
+        echo "[*] Pinned Kali mirror to kali.download in $f"
+    done
+}
+
 _pkg_update_now() {
     case "$BAK_PACKAGE_FAMILY" in
         debian)
+            _pin_kali_mirror
             if ! sudo apt-get update; then
                 echo "APT metadata refresh failed on $(platform_summary)." >&2
                 echo "Check network access and files under /etc/apt/sources.list.d/." >&2

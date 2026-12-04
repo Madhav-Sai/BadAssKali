@@ -171,8 +171,12 @@ Choose **Lean**, **Unicode**, and **Two Line** in the Powerlevel10k wizard for t
 
 Turn the whole Kali desktop into a VAPT / lab workstation: Catppuccin-blue theme, 4K wallpaper, themed login screen, a top-panel LAN/VPN/target widget, an auto-hiding app dock, a Conky HUD, Rofi, CopyQ, Flameshot, shortcuts, tuned tmux and Ghostty, pentest Firefox extensions with a Burp profile, and the full set of Kali tool collections.
 
+This is part of the default `full` profile, so a plain `./install.sh` sets it all up. Run the installer **from a terminal inside your XFCE desktop** so the theme, panel and dock can be applied.
+
 ```bash
-./desktop/install-desktop.sh        # run from a terminal inside your XFCE session, after ./install.sh
+./install.sh                        # everything, including the desktop (module 21)
+./install.sh --no-desktop           # everything except the desktop
+./desktop/install-desktop.sh        # only the desktop, or re-apply it later
 ```
 
 <img src="assets/desktop-wallpaper-preview.jpg" alt="BadAssKali desktop wallpaper" width="100%" />
