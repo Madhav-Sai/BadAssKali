@@ -324,6 +324,7 @@ EOF
             replace_managed_block "$HOME/.tmux.conf" theme "$temporary"
             rm -f -- "$temporary"
             printf '%s\n' "$name" >"$BAK_CONFIG_HOME/active-theme"
+            # shellcheck disable=SC2015 # failures here are deliberately ignored
             command_exists tmux && tmux source-file "$HOME/.tmux.conf" 2>/dev/null || true
             log "Applied theme: $(theme_value "$file" name)"
             ;;

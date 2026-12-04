@@ -495,6 +495,7 @@ for candidate in "${candidate_versions[@]}"; do
             "${candidate_url}.minisig" -o "$candidate_signature"; then
             signature_file="$candidate_signature"
             mkdir -p "$SOURCE_CACHE"
+            # shellcheck disable=SC2015 # failures here are deliberately ignored
             cp -f "$candidate_archive" "$cached_archive" &&
                 cp -f "$candidate_signature" "$cached_archive.minisig" || true
         fi
@@ -602,18 +603,18 @@ cpu_threads="$(nproc 2>/dev/null || echo 4)"
 expected_seconds="$(cat "$time_file" 2>/dev/null || true)"
 [[ "$expected_seconds" =~ ^[0-9]+$ && "$expected_seconds" -gt 0 ]] ||
     expected_seconds=$((4800 / cpu_threads))
-(( expected_seconds >= 120 )) || expected_seconds=120
+((expected_seconds >= 120)) || expected_seconds=120
 info "Estimated build time: about $((expected_seconds / 60)) min (rough guess, shown as ~%)."
 
 (
     while sleep 30; do
         elapsed=$((SECONDS - build_started))
         percent=$((elapsed * 100 / expected_seconds))
-        (( percent <= 99 )) || percent=99
+        ((percent <= 99)) || percent=99
         filled=$((percent / 5))
         bar="$(printf '%*s' "$filled" '' | tr ' ' '#')$(printf '%*s' "$((20 - filled))" '' | tr ' ' '.')"
         remaining=$((expected_seconds - elapsed))
-        if (( remaining > 0 )); then
+        if ((remaining > 0)); then
             eta="~$(((remaining + 59) / 60)) min left"
         else
             eta="taking longer than estimated, still working"
@@ -638,6 +639,7 @@ log "Ghostty build finished in $((build_seconds / 60))m$((build_seconds % 60))s.
 
 if command -v update-desktop-database >/dev/null 2>&1; then
     desktop_dir="$install_prefix/share/applications"
+    # shellcheck disable=SC2015 # failures here are deliberately ignored
     [[ -d "$desktop_dir" ]] &&
         update-desktop-database "$desktop_dir" >/dev/null 2>&1 || true
 fi
