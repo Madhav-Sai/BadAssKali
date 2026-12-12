@@ -122,7 +122,9 @@ TOOLS=(
 for tool in "${TOOLS[@]}"
 do
 
-    if command -v "$tool" >/dev/null 2>&1; then
+    # Kali's package ships Certipy as certipy-ad.
+    if command -v "$tool" >/dev/null 2>&1 ||
+        { [[ "$tool" == "certipy" ]] && command -v certipy-ad >/dev/null 2>&1; }; then
 
         echo "[OK] $tool"
 

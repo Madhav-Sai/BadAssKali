@@ -46,7 +46,7 @@ export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 TOOLS=(
     git-delta:delta
     bottom:btm
-    dust:dust
+    du-dust:dust
     hyperfine:hyperfine
     procs:procs
 )

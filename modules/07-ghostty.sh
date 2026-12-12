@@ -573,8 +573,31 @@ else
     info "Reusing Zig $zig_version from $zig_dir"
 fi
 
+# Each parallel clang job compiling Ghostty's C++ deps (glslang, etc.) can use
+# 2+ GiB, and low-RAM machines get the compiler OOM-killed. Without an explicit
+# --build-jobs, allow one job per ~3 GiB of RAM, capped at the CPU count.
+if [[ -z "$BUILD_JOBS" ]]; then
+    mem_kib="$(awk '/^MemTotal:/ {print $2; exit}' /proc/meminfo 2>/dev/null || echo 0)"
+    auto_jobs=$((mem_kib / (3 * 1024 * 1024)))
+    ((auto_jobs >= 1)) || auto_jobs=1
+    max_jobs="$(nproc 2>/dev/null || echo 1)"
+    ((auto_jobs <= max_jobs)) || auto_jobs="$max_jobs"
+    if ((auto_jobs < max_jobs)); then
+        BUILD_JOBS="$auto_jobs"
+        info "Limiting the build to $BUILD_JOBS parallel job(s) for $((mem_kib / 1024 / 1024)) GiB RAM (override with --build-jobs)."
+    fi
+fi
+
 build_flags=(-Doptimize=ReleaseFast)
 [[ -z "$BUILD_JOBS" ]] || build_flags+=("-j${BUILD_JOBS}")
+# -j only limits concurrent build steps; within one step Zig still compiles C/C++
+# files in parallel, sized by CPU affinity. Pin the build to BUILD_JOBS CPUs so
+# the limit really bounds memory use.
+cpu_pin=()
+if [[ -n "$BUILD_JOBS" ]] && command -v taskset >/dev/null 2>&1 &&
+    ((BUILD_JOBS < $(nproc 2>/dev/null || echo 1))); then
+    cpu_pin=(taskset -c "0-$((BUILD_JOBS - 1))")
+fi
 if ! pkg-config --exists gtk4-layer-shell-0 2>/dev/null; then
     build_flags+=(-fno-sys=gtk4-layer-shell)
     info "Using Ghostty's bundled gtk4-layer-shell build."
@@ -583,10 +606,10 @@ fi
 if [[ "$PREFIX_MODE" == "user" ]]; then
     install_prefix="$HOME/.local"
     mkdir -p "$install_prefix"
-    install_command=("$zig_bin" build -p "$install_prefix" "${build_flags[@]}")
+    install_command=("${cpu_pin[@]}" "$zig_bin" build -p "$install_prefix" "${build_flags[@]}")
 else
     install_prefix="/usr"
-    install_command=(sudo env "PATH=$(dirname "$zig_bin"):$PATH"
+    install_command=(sudo "${cpu_pin[@]}" env "PATH=$(dirname "$zig_bin"):$PATH"
     "$zig_bin" build -p "$install_prefix" "${build_flags[@]}")
 fi
 
