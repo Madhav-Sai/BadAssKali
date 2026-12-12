@@ -38,4 +38,8 @@ jobs:
       - name: Bats
         run: bats tests
       - name: Whitespace
-        run: git diff --check
+        # The container runs as root but the checkout is owned by the runner user,
+        # so git refuses it unless it is marked safe.
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git diff --check
