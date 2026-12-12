@@ -42,6 +42,8 @@ Commands:
   logs                          Show recent installer module logs
   repair <component> [--yes]   Re-run a module (ghostty, aliases, configs, etc.)
   update [--apply]             Update this checkout; optionally reapply a profile
+  upgrade [options]            Update installed tools: apt, pipx, cargo, Go, pdtm,
+                               nuclei templates, Obsidian, shell and tmux plugins
   backup                       Snapshot managed user configuration
   rollback [snapshot] [--yes]  Restore the latest or selected snapshot
   snapshots                    List available configuration snapshots
@@ -58,6 +60,7 @@ Commands:
 
 Examples:
   badasskali doctor
+  badasskali upgrade --skip apt
   badasskali addons install developer,containers
   badasskali aliases enable kubernetes cloud
   badasskali theme apply tokyo-night
@@ -533,6 +536,7 @@ main() {
         logs) logs_command ;;
         repair) repair_command "$@" ;;
         update) update_command "$@" ;;
+        upgrade) exec "$ROOT_DIR/configs/bin/bak-upgrade" "$@" ;;
         backup) backup_command "$@" ;;
         rollback) rollback_command "$@" ;;
         snapshots)

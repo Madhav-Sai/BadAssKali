@@ -32,10 +32,14 @@ jobs:
           modules/12-pentest.sh modules/13-configs.sh modules/16-management.sh
           modules/17-projectdiscovery.sh modules/18-autorecon.sh
           modules/19-engagement-workspace.sh modules/20-recon-workflow.sh
-          configs/bin/bak-engage configs/bin/bak-recon
+          configs/bin/bak-engage configs/bin/bak-recon configs/bin/bak-upgrade
       - name: Zsh syntax
         run: zsh -n configs/aliases.zsh configs/alias-packs/*.zsh
       - name: Bats
         run: bats tests
       - name: Whitespace
-        run: git diff --check
+        # The container runs as root but the checkout is owned by the runner user,
+        # so git refuses it unless it is marked safe.
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git diff --check

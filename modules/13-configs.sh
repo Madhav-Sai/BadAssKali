@@ -46,8 +46,8 @@ window-save-state = always
 window-subtitle = working-directory
 resize-overlay = after-first
 
-copy-on-select = true
-clipboard-read = allow
+copy-on-select = false
+clipboard-read = ask
 clipboard-write = allow
 confirm-close-surface = false
 

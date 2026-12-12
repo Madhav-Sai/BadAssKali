@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Run BloodHound CE (Kali's bloodhound package) on its own port.
+#
+# Kali serves BloodHound on 8080, which Burp's proxy also uses, and its
+# bloodhound-start waits for 8080, so with Burp open it would open Burp
+# instead. This keeps BloodHound on 127.0.0.1:${BH_PORT:-9090}.
+#
+#   bak-bloodhound start     set the port, set up, start, open the web UI
+#   bak-bloodhound stop      stop BloodHound and Neo4j
+#   bak-bloodhound status    show the services and the web UI address
+#   bak-bloodhound port      only write the port into the config
+#
+# BH_PORT=9191 bak-bloodhound start   uses another port.
+
+set -Eeuo pipefail
+
+PORT="${BH_PORT:-9090}"
+CONFIG=/etc/bhapi/bhapi.json
+URL="http://127.0.0.1:$PORT"
+
+GREEN="\033[0;32m" YELLOW="\033[1;33m" RED="\033[0;31m" NC="\033[0m"
+log() { echo -e "${GREEN}[+]${NC} $*"; }
+warn() { echo -e "${YELLOW}[!]${NC} $*"; }
+die() {
+    echo -e "${RED}[-]${NC} $*" >&2
+    exit 1
+}
+
+[[ "$PORT" =~ ^[0-9]+$ ]] || die "BH_PORT must be a number."
+command -v bloodhound-setup >/dev/null 2>&1 ||
+    die "BloodHound CE is not installed: sudo apt install bloodhound bloodhound-ce-python"
+
+listening() { (echo >"/dev/tcp/127.0.0.1/$1") >/dev/null 2>&1; }
+
+set_port() {
+    sudo test -f "$CONFIG" || die "$CONFIG not found."
+    local current
+    current="$(sudo jq -r '.bind_addr // empty' "$CONFIG")"
+    if [[ "$current" == "127.0.0.1:$PORT" ]] &&
+        [[ "$(sudo jq -r '.root_url // empty' "$CONFIG")" == "$URL/" ]]; then
+        return 0
+    fi
+    # Keep the owner and mode bloodhound-setup uses: the file holds secrets.
+    local tmp
+    tmp="$(sudo mktemp "$CONFIG.XXXXXX")"
+    sudo jq --arg b "127.0.0.1:$PORT" --arg r "$URL/" '.bind_addr = $b | .root_url = $r' \
+        "$CONFIG" | sudo tee "$tmp" >/dev/null
+    sudo chown root:_bloodhound "$tmp"
+    sudo chmod 640 "$tmp"
+    sudo mv "$tmp" "$CONFIG"
+    log "BloodHound now listens on 127.0.0.1:$PORT (was ${current:-the default 8080})."
+    sudo systemctl try-restart bloodhound
+}
+
+status() {
+    printf '%-11s %s\n' bloodhound "$(systemctl is-active bloodhound 2>/dev/null || true)"
+    printf '%-11s %s\n' postgresql "$(systemctl is-active postgresql 2>/dev/null || true)"
+    if listening 7687; then neo=active; else neo=inactive; fi
+    printf '%-11s %s\n' neo4j "$neo"
+    if listening "$PORT"; then echo "web UI:     $URL"; else echo "web UI:     not answering on $PORT"; fi
+}
+
+case "${1:-start}" in
+    start)
+        set_port
+        # Creates the database and Neo4j credentials if missing; asks for the
+        # Neo4j password only if the saved one stopped working.
+        sudo bloodhound-setup
+        sudo systemctl start bloodhound
+        printf 'Waiting for BloodHound on %s' "$URL"
+        for _ in $(seq 1 90); do
+            listening "$PORT" && break
+            printf .
+            sleep 1
+        done
+        echo
+        listening "$PORT" || die "BloodHound did not answer on $PORT. See: journalctl -u bloodhound -n 50"
+        log "BloodHound CE: $URL (first login admin / admin, then set a new password)"
+        command -v xdg-open >/dev/null 2>&1 && [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] &&
+            { xdg-open "$URL" >/dev/null 2>&1 & }
+        ;;
+    stop)
+        sudo systemctl stop bloodhound
+        sudo neo4j stop >/dev/null 2>&1 || true
+        log "BloodHound and Neo4j stopped (PostgreSQL left running)."
+        ;;
+    status) status ;;
+    port) set_port ;;
+    -h | --help | help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' ;;
+    *) die "Usage: bak-bloodhound start|stop|status|port" ;;
+esac

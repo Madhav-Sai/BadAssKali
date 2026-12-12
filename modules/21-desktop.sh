@@ -15,7 +15,7 @@ fi
 
 if ! command -v xfconf-query >/dev/null 2>&1; then
     echo "[!] XFCE not found; installing only the desktop tools, helpers and shell/tmux/Ghostty tuning."
-    exec bash "$DESKTOP" --only mirror,packages,fonts,helpers,shell,tmux,ghostty,firefox,groups
+    exec bash "$DESKTOP" --only mirror,packages,obsidian,bloodhound,fonts,helpers,shell,tmux,ghostty,firefox,groups
 fi
 
 if [[ -z "${DISPLAY:-}" ]]; then
