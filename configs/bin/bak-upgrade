@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The up_<section> functions are called by name in the main loop.
-# shellcheck disable=SC2329
+# shellcheck disable=SC2317,SC2329
 #
 # Update every tool BadAssKali installs, from each place it came from.
 #
