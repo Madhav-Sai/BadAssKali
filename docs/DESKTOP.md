@@ -92,7 +92,7 @@ Ghostty is also the XFCE default terminal.
 | `fix-clipboard` | Restarts host↔VM copy/paste (VMware Tools user daemon) and CopyQ |
 | `bak-upgrade` (or `badasskali upgrade`) | Updates every installed tool: apt, pipx, cargo, Go, ProjectDiscovery, nuclei templates, Obsidian, oh-my-zsh/p10k and tmux plugins. `--list`, `--only a,b`, `--skip a,b`, `--dry-run` |
 | `bak-obsidian` | Installs or updates Obsidian from its official releases, SHA-256 verified (`--check` to compare versions) |
-| `bhstart` / `bhstop` / `bhstatus` | Start, stop or check BloodHound CE (web UI on http://127.0.0.1:8080) |
+| `bhstart` / `bhstop` / `bhstatus` | Start, stop or check BloodHound CE (`bak-bloodhound`). Web UI on http://127.0.0.1:9090, because 8080 is Burp's proxy. Another port: `BH_PORT=9191 bhstart` |
 | `bhcollect` | `bloodhound-ce-python -c All --zip` (the CE collector; legacy `bloodhound-python` output won't import into CE) |
 
 ### tmux: Midnight Cyber (prefix stays `Ctrl+b`)
@@ -154,7 +154,7 @@ Everything in [`desktop/packages.txt`](../desktop/packages.txt) is installed on 
 
 **Obsidian** comes from its official GitHub releases, not Kali, whose package is several versions behind. `bak-obsidian` checks the SHA-256 that GitHub publishes for the download. On amd64 it installs the official `.deb`. On arm64 it installs the tarball into `/opt/Obsidian` and removes Kali's old package so the menu doesn't show two entries. `bak-upgrade` keeps it current.
 
-**BloodHound CE** is Kali's `bloodhound` package (it *is* the Community Edition). The `bloodhound` step runs Kali's `bloodhound-setup`, which creates the PostgreSQL database and gives Neo4j a random password (saved in `/etc/bhapi/bhapi.json`), then stops Neo4j to save RAM. Run `bhstart`, log in as `admin` / `admin`, and set a new password when asked. Collect with `bhcollect -d DOMAIN -u USER -p PASS -ns DC_IP` and upload the zip.
+**BloodHound CE** is Kali's `bloodhound` package (it *is* the Community Edition). The `bloodhound` step runs Kali's `bloodhound-setup`, which creates the PostgreSQL database and gives Neo4j a random password (saved in `/etc/bhapi/bhapi.json`), moves the web UI from 8080 (Burp's proxy port) to `127.0.0.1:9090`, then stops Neo4j to save RAM. Use `bhstart` or the dock icon rather than Kali's `bloodhound-start`, which waits for 8080 and would open Burp instead. Run `bhstart`, log in as `admin` / `admin`, and set a new password when asked. Collect with `bhcollect -d DOMAIN -u USER -p PASS -ns DC_IP` and upload the zip.
 
 ---
 

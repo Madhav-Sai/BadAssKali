@@ -161,7 +161,7 @@ do_obsidian() {
 }
 
 do_bloodhound() {
-    step "BloodHound CE (Kali package: PostgreSQL + Neo4j + web UI on :8080)"
+    step "BloodHound CE (Kali package: PostgreSQL + Neo4j + web UI on 127.0.0.1:9090)"
     if ! dpkg-query -W -f='${Status}' bloodhound 2>/dev/null | grep -q 'ok installed'; then
         sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y bloodhound bloodhound-ce-python ||
             { warn "BloodHound CE install failed."; return; }
@@ -170,10 +170,24 @@ do_bloodhound() {
     # Creates the database and gives Neo4j a random password saved in
     # /etc/bhapi/bhapi.json. Safe to re-run: it only fixes what is missing.
     sudo bloodhound-setup </dev/null || { warn "bloodhound-setup failed; run 'sudo bloodhound-setup' to see why."; return; }
+    # Kali serves it on 8080, the same port as Burp's proxy: move it to 9090.
+    bash "$ROOT/bin/bak-bloodhound" port || warn "Could not set the BloodHound port; run: bak-bloodhound port"
+    # Menu and dock launcher that uses that port (Kali's waits for 8080).
+    mkdir -p "$HOME/.local/share/applications"
+    cat >"$HOME/.local/share/applications/bak-bloodhound.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=BloodHound CE
+Comment=Start BloodHound CE on http://127.0.0.1:9090
+Exec=$HOME/.local/bin/bak-bloodhound start
+Icon=kali-bloodhound
+Terminal=true
+Categories=Security;
+EOF
     # Neo4j and PostgreSQL stay running after setup; stop them so they don't
     # hold ~1.5 GB of RAM until you need BloodHound.
     sudo neo4j stop >/dev/null 2>&1 || true
-    log "BloodHound CE is set up. Start: bhstart (opens http://127.0.0.1:8080), stop: bhstop"
+    log "BloodHound CE is set up. Start: bhstart (opens http://127.0.0.1:9090), stop: bhstop"
     log "First login: admin / admin, then BloodHound asks you to set a new password."
 }
 
@@ -289,7 +303,7 @@ do_helpers() {
     mkdir -p "$HOME/.local/bin" "$HOME/vpn" "$HOME/tmux-logs" "$HOME/Pictures/Screenshots"
     install -m 755 "$ROOT"/bin/* "$HOME/.local/bin/"
     install -m 755 "$ROOT/../configs/bin/bak-upgrade" "$HOME/.local/bin/"
-    log "settarget, cleartarget, vpn, bak-panel-net, bak-burp-cert, fix-clipboard, bak-obsidian, bak-upgrade installed"
+    log "settarget, cleartarget, vpn, bak-panel-net, bak-burp-cert, fix-clipboard, bak-obsidian, bak-bloodhound, bak-upgrade installed"
 }
 
 do_shell() {
@@ -409,7 +423,7 @@ do_dock() {
     local L="$HOME/.config/xfce4/panel" id=101 ids=() gi app f i
     local DOCK_GROUPS=(
         "com.mitchellh.ghostty|ghostty firefox-esr thunar|org.xfce.Thunar"
-        "kali-burpsuite|burpsuite kali-zaproxy|zaproxy|org.zaproxy.ZAP caido|kali-caido kali-bloodhound-start|kali-bloodhound kali-wireshark|org.wireshark.Wireshark|wireshark kali-ghidra|ghidra"
+        "kali-burpsuite|burpsuite kali-zaproxy|zaproxy|org.zaproxy.ZAP caido|kali-caido bak-bloodhound|kali-bloodhound-start|kali-bloodhound kali-wireshark|org.wireshark.Wireshark|wireshark kali-ghidra|ghidra"
         "md.obsidian.Obsidian|obsidian cherrytree|kali-cherrytree kali-code-oss|code-oss org.flameshot.Flameshot|flameshot org.keepassxc.KeePassXC|keepassxc org.remmina.Remmina|remmina"
     )
     xfce4-panel --quit 2>/dev/null; sleep 2
