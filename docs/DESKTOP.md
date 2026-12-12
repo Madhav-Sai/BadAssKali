@@ -34,7 +34,7 @@ Options:
 ./desktop/install-desktop.sh --https-mirror                 # if your network blocks some packages (see below)
 ```
 
-Steps, in order: `mirror packages fonts theme wallpaper login helpers shell tmux ghostty widgets shortcuts panel dock firefox groups`.
+Steps, in order: `mirror packages obsidian bloodhound fonts theme wallpaper login helpers shell tmux ghostty widgets shortcuts panel dock firefox groups`.
 Each step backs up what it changes, either next to the file (`*.pre-badasskali`) or under `~/.config-backup-<timestamp>/`.
 
 ---
@@ -90,25 +90,47 @@ Ghostty is also the XFCE default terminal.
 | `myip` | LAN and VPN IPs |
 | `bak-burp-cert` | Trusts Burp's CA **in Firefox only** (open Burp first) |
 | `fix-clipboard` | Restarts host↔VM copy/paste (VMware Tools user daemon) and CopyQ |
+| `bak-upgrade` (or `badasskali upgrade`) | Updates every installed tool: apt, pipx, cargo, Go, ProjectDiscovery, nuclei templates, Obsidian, oh-my-zsh/p10k and tmux plugins. `--list`, `--only a,b`, `--skip a,b`, `--dry-run` |
+| `bak-obsidian` | Installs or updates Obsidian from its official releases, SHA-256 verified (`--check` to compare versions) |
+| `bhstart` / `bhstop` / `bhstatus` | Start, stop or check BloodHound CE (web UI on http://127.0.0.1:8080) |
+| `bhcollect` | `bloodhound-ce-python -c All --zip` (the CE collector; legacy `bloodhound-python` output won't import into CE) |
 
-### tmux (prefix stays `Ctrl+b`)
+### tmux: Midnight Cyber (prefix stays `Ctrl+b`)
 | Key | Action |
 |---|---|
 | `prefix \|` / `prefix -` | Split, keeping the current directory |
-| `Alt+arrows` | Move between panes (no prefix) |
-| `Alt+Shift+arrows` | Resize panes |
-| `Alt+1..9` | Go to window |
-| `prefix Shift+P` | Toggle logging of the pane to `~/tmux-logs` (evidence) |
-| `prefix S` | Synchronise typing across panes |
+| `Alt+h/j/k/l` or `prefix h/j/k/l` | Move between panes |
+| `prefix H/J/K/L` | Resize panes (repeatable) |
+| `Alt+1..9` / `Alt+Left/Right` | Go to window / previous or next window |
+| `prefix Tab` | Last window |
+| `prefix z` / `prefix X` | Zoom pane / kill pane (asks first) |
+| `prefix Alt+1/2/3` | Layout: side by side, stacked, tiled |
+| `prefix S` | Synchronise typing across panes (asks first) |
+| `prefix Enter` | Copy mode (vi keys: `v` select, `V` line, `Ctrl+v` block, `y` copy) |
+| `prefix p` | Paste the tmux buffer |
+| `prefix Shift+P` | Toggle recording of the pane |
+| `prefix Alt+p` | Save the pane's whole scrollback to a file |
 | `prefix t` | Set the target |
-| `prefix f` | fzf session switcher |
+| `prefix f` / `prefix N` | fzf session switcher / new or existing session by name |
 | `prefix g` | Popup shell |
 | `prefix r` | Reload the config |
 
-The status bar is at the top in Catppuccin colours and shows `target · VPN IP · LAN IP · clock`. Sessions are auto-saved every 15 minutes and restored by resurrect and continuum. Vi copy mode copies to the system clipboard.
+**Every pane is recorded** to `~/tmux-logs/pane-<id>-<date-time>.log` (mode 600, folder 700) from the moment it opens, for engagement evidence. `REC` on the status bar means the current pane is being recorded. Each pane keeps 1,000,000 lines of history.
+
+Mouse: drag to select and copy, double-click for a word, triple-click for a line, wheel to scroll back. Copies reach the system clipboard through OSC 52, which Ghostty allows (`clipboard-write = allow`). Middle-click paste and dragging pane borders are turned off to avoid accidents.
+
+The status bar sits at the bottom in charcoal, emerald and ice blue. The session name turns amber while the prefix is pressed. On the right: `REC`, `COPY` and `SYNC` flags, the target, the `tun0` VPN IP and the clock. Sessions are auto-saved every 15 minutes and restored by resurrect and continuum.
+
+To start recording panes that were already open before you loaded this config, run once inside tmux:
+
+```bash
+tmux list-panes -a -F '#{pane_id}' | while read -r pane; do
+    tmux pipe-pane -o -t "$pane" "umask 077; cat >> '$HOME/tmux-logs/pane-${pane#%}-$(date +%Y%m%d-%H%M%S).log'"
+done
+```
 
 ### Ghostty
-Font size 12 with 12% taller cells, 0.93 opacity, 16 px padding, a 150×42 window, and 200 MB of scrollback. Copy on select is on, and you get a desktop notification when a command that ran over 30 s finishes while the window is unfocused.
+Font size 12 with 12% taller cells, 0.93 opacity, 16 px padding, a 150×42 window, and 200 MB of scrollback. Copy on select is off: copy explicitly, or let tmux copy through OSC 52 (`clipboard-write = allow`). Programs must ask before reading the clipboard (`clipboard-read = ask`). You get a desktop notification when a command that ran over 30 s finishes while the window is unfocused.
 
 | Key | Action |
 |---|---|
@@ -128,7 +150,11 @@ Font size 12 with 12% taller cells, 0.93 opacity, 16 px padding, a 150×42 windo
 - Burp's CA goes into **Firefox only**, through `bak-burp-cert`. It is never added to the system store, so other tools don't silently trust intercepted traffic.
 
 ### Tools
-Everything in [`desktop/packages.txt`](../desktop/packages.txt) is installed on top of the base modules. That includes the Kali web, passwords, RE, info-gathering, vuln, post-exploitation, reporting, database, exploitation and windows-resources collections. It also adds Burp, ZAP, Caido, BloodHound CE, Sliver, Havoc, Villain, Empire and Starkiller, ligolo-ng, chisel, evil-winrm, penelope, PEASS, nishang, powercat, Ghidra, jadx, apktool, Docker and Podman, Code-OSS, Obsidian, CherryTree, KeePassXC and Remmina. About 54 main tools were spot-checked to run from zsh.
+Everything in [`desktop/packages.txt`](../desktop/packages.txt) is installed on top of the base modules. That includes the Kali web, passwords, RE, info-gathering, vuln, post-exploitation, reporting, database, exploitation and windows-resources collections. It also adds Burp, ZAP, Caido, BloodHound CE, Sliver, Havoc, Villain, Empire and Starkiller, ligolo-ng, chisel, evil-winrm, penelope, PEASS, nishang, powercat, Ghidra, jadx, apktool, Docker and Podman, Code-OSS, CherryTree, KeePassXC and Remmina. It also adds the newer AD tools Kali packages (SharpHound, mitm6, krbrelayx, ldeep, pypykatz, lsassy) and web-discovery tools (gowitness, arjun, dalfox, uro, trufflehog). About 54 main tools were spot-checked to run from zsh.
+
+**Obsidian** comes from its official GitHub releases, not Kali, whose package is several versions behind. `bak-obsidian` checks the SHA-256 that GitHub publishes for the download. On amd64 it installs the official `.deb`. On arm64 it installs the tarball into `/opt/Obsidian` and removes Kali's old package so the menu doesn't show two entries. `bak-upgrade` keeps it current.
+
+**BloodHound CE** is Kali's `bloodhound` package (it *is* the Community Edition). The `bloodhound` step runs Kali's `bloodhound-setup`, which creates the PostgreSQL database and gives Neo4j a random password (saved in `/etc/bhapi/bhapi.json`), then stops Neo4j to save RAM. Run `bhstart`, log in as `admin` / `admin`, and set a new password when asked. Collect with `bhcollect -d DOMAIN -u USER -p PASS -ns DC_IP` and upload the zip.
 
 ---
 
@@ -231,7 +257,7 @@ font-name = Inter 11
 ### 6. Helpers, shell, tmux and Ghostty
 - Copy `desktop/bin/*` to `~/.local/bin/`.
 - Append `desktop/configs/zsh/desktop.zsh` to `~/.zshrc`.
-- Append `desktop/configs/tmux/desktop.conf` to `~/.tmux.conf`. Then install TPM and the plugins with `git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm`, followed by `prefix I`.
+- Append `desktop/configs/tmux/desktop.conf` to `~/.tmux.conf`. Then install TPM with `git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm` and press `prefix I` for resurrect and continuum. Logging and clipboard are built in, so tmux-logging and tmux-yank are not needed.
 - Append `desktop/configs/ghostty/desktop.conf` to `~/.config/ghostty/config`, then check it with `ghostty +validate-config`.
 
 ### 7. Conky, Rofi and autostart
@@ -281,7 +307,9 @@ Log out and back in. This applies the theme to open apps, the dock, the autostar
 | Ghostty shortcut does nothing | The desktop session PATH may lack `~/.local/bin`. The installer uses Ghostty's full path. |
 | Purple bits left over | Everything uses blue `#89b4fa`, with sapphire `#74c7ec` as the second accent. Run `grep -r cba6f7 ~/.config ~/.tmux.conf` to find any purple (`cba6f7`) left behind. |
 | Copy/paste between host and VM stopped, or `Ctrl+Shift+V` pastes nothing in Ghostty | Run `fix-clipboard`. If it still fails, enable copy and paste in VMware on the host: VM → Settings → Options → Guest Isolation. |
-| Obsidian missing from the dock after you install a newer `.deb` | Re-run `./desktop/install-desktop.sh --only dock`. It uses the official `md.obsidian.Obsidian` launcher (`/opt/Obsidian`). |
+| Obsidian missing from the dock after an update | Re-run `./desktop/install-desktop.sh --only dock`. It uses the official `md.obsidian.Obsidian` launcher (`/opt/Obsidian`). |
+| BloodHound CE says the Neo4j credentials are wrong | Run `sudo bloodhound-setup` in a normal terminal; it asks for the Neo4j password and saves it. |
+| `gh` or another Go tool says `no such host` while `curl` works | The VM's DNS server (VMware NAT) sends malformed replies that Go rejects. Use public DNS: `nmcli con mod "Wired connection 1" ipv4.dns "1.1.1.1 8.8.8.8" ipv4.ignore-auto-dns yes && nmcli con up "Wired connection 1"` |
 | Burp HTTPS warnings in Firefox | Run `bak-burp-cert` while Burp is open, then restart Firefox |
 
 ## Undo

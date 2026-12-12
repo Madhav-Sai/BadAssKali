@@ -244,6 +244,16 @@ alias rustscan='rustscan --ulimit 5000'
 alias rs='rustscan'
 alias nxc='netexec'
 alias bh='bloodhound'
+alias bhstart='bloodhound-start'
+alias bhstop='bloodhound-stop'
+bhstatus() {
+    # Neo4j is started by bloodhound-setup itself, not systemd, so ask it directly.
+    printf '%-11s %s\n' bloodhound "$(systemctl is-active bloodhound 2>/dev/null)"
+    printf '%-11s %s\n' postgresql "$(systemctl is-active postgresql 2>/dev/null)"
+    printf '%-11s %s\n' neo4j "$(sudo -n neo4j status >/dev/null 2>&1 && echo active || echo 'inactive (or needs sudo)')"
+    curl -fs -o /dev/null http://127.0.0.1:8080/ && echo "web UI:     http://127.0.0.1:8080" || echo "web UI:     not answering"
+}
+alias bhcollect='bloodhound-ce-python -c All --zip'
 alias ferox='feroxbuster'
 alias gob='gobuster'
 alias fuzz='ffuf'

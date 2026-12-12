@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# Install or update Obsidian from its official GitHub releases.
+#
+# Kali's obsidian package lags far behind upstream, so this fetches the latest
+# release, checks its SHA-256 against the digest GitHub publishes for the asset,
+# and installs it:
+#   amd64: the official .deb (apt upgrades Kali's package in place)
+#   arm64: the official tarball into /opt/Obsidian, plus a launcher and
+#          /usr/local/bin/obsidian; Kali's outdated package is removed
+#
+#   bak-obsidian            install, or update when a newer release exists
+#   bak-obsidian --check    only report installed and latest versions
+#   bak-obsidian --force    reinstall even when up to date
+
+set -Eeuo pipefail
+
+API=https://api.github.com/repos/obsidianmd/obsidian-releases/releases/latest
+OPT_DIR=/opt/Obsidian
+DESKTOP_FILE=/usr/share/applications/md.obsidian.Obsidian.desktop
+
+GREEN="\033[0;32m" YELLOW="\033[1;33m" RED="\033[0;31m" NC="\033[0m"
+log() { echo -e "${GREEN}[+]${NC} $*"; }
+warn() { echo -e "${YELLOW}[!]${NC} $*"; }
+die() {
+    echo -e "${RED}[-]${NC} $*" >&2
+    exit 1
+}
+
+check_only=false
+force=false
+for arg in "$@"; do
+    case "$arg" in
+        --check) check_only=true ;;
+        --force) force=true ;;
+        -h | --help)
+            sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+            exit 0
+            ;;
+        *) die "Unknown option: $arg" ;;
+    esac
+done
+
+[[ $EUID -ne 0 ]] || die "Run as your normal user; sudo is used where needed."
+for cmd in curl jq sha256sum; do
+    command -v "$cmd" >/dev/null 2>&1 || die "$cmd is required."
+done
+
+case "$(uname -m)" in
+    x86_64 | amd64) arch=amd64 asset_re='^obsidian_[0-9.]+_amd64\.deb$' ;;
+    aarch64 | arm64) arch=arm64 asset_re='^obsidian-[0-9.]+-arm64\.tar\.gz$' ;;
+    *) die "Unsupported architecture: $(uname -m)" ;;
+esac
+
+installed_version() {
+    local v=""
+    # The tarball install records its version; the .deb is tracked by dpkg.
+    [[ -r "$OPT_DIR/.bak-version" ]] && v="$(<"$OPT_DIR/.bak-version")"
+    if [[ -z "$v" ]]; then
+        v="$(dpkg-query -W -f='${Version}' obsidian 2>/dev/null || true)"
+        v="${v%%-*}"
+    fi
+    printf '%s' "$v"
+}
+
+release="$(curl -fsSL --retry 3 -H 'Accept: application/vnd.github+json' "$API")" ||
+    die "Could not reach the GitHub API. Check your network or DNS."
+latest="$(jq -r '.tag_name | ltrimstr("v")' <<<"$release")"
+asset="$(jq -c --arg re "$asset_re" '[.assets[] | select(.name | test($re))][0] // empty' <<<"$release")"
+[[ -n "$latest" && -n "$asset" ]] || die "No $arch download in the latest Obsidian release."
+
+current="$(installed_version)"
+echo "Obsidian installed: ${current:-none}   latest: $latest ($arch)"
+$check_only && exit 0
+
+if [[ "$current" == "$latest" ]] && ! $force; then
+    log "Obsidian is up to date."
+    exit 0
+fi
+
+name="$(jq -r .name <<<"$asset")"
+url="$(jq -r .browser_download_url <<<"$asset")"
+digest="$(jq -r '.digest // empty' <<<"$asset")"
+[[ "$digest" == sha256:* ]] || die "GitHub gave no SHA-256 for $name; refusing to install it unverified."
+
+work="$(mktemp -d)"
+trap 'rm -rf -- "$work"' EXIT
+log "Downloading $name..."
+curl -fL --retry 3 --progress-bar -o "$work/$name" "$url"
+echo "${digest#sha256:}  $work/$name" | sha256sum -c --quiet - ||
+    die "Checksum mismatch for $name; the download was discarded."
+log "SHA-256 verified."
+
+sudo -v || die "sudo is required."
+
+if [[ $arch == amd64 ]]; then
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y "$work/$name"
+else
+    tar -xzf "$work/$name" -C "$work"
+    src="$(find "$work" -mindepth 1 -maxdepth 1 -type d -name 'obsidian-*' | head -1)"
+    [[ -x "$src/obsidian" ]] || die "Unexpected tarball layout in $name."
+    # Kali's 1.7.x package would otherwise add a second, older menu entry.
+    if dpkg-query -W -f='${Status}' obsidian 2>/dev/null | grep -q 'ok installed'; then
+        log "Removing Kali's outdated obsidian package..."
+        sudo apt-get remove -y obsidian >/dev/null
+    fi
+    sudo rm -rf "$OPT_DIR.new"
+    sudo cp -a "$src" "$OPT_DIR.new"
+    # Electron's sandbox helper must be setuid root, as the .deb sets it up.
+    sudo chown root:root "$OPT_DIR.new/chrome-sandbox"
+    sudo chmod 4755 "$OPT_DIR.new/chrome-sandbox"
+    echo "$latest" | sudo tee "$OPT_DIR.new/.bak-version" >/dev/null
+    sudo rm -rf "$OPT_DIR"
+    sudo mv "$OPT_DIR.new" "$OPT_DIR"
+    sudo ln -sfn "$OPT_DIR/obsidian" /usr/local/bin/obsidian
+    sudo tee "$DESKTOP_FILE" >/dev/null <<EOF
+[Desktop Entry]
+Name=Obsidian
+Comment=Knowledge base
+Exec=$OPT_DIR/obsidian %U
+Terminal=false
+Type=Application
+Icon=$OPT_DIR/resources/icon.png
+StartupWMClass=obsidian
+MimeType=x-scheme-handler/obsidian;
+Categories=Office;
+EOF
+    sudo update-desktop-database -q /usr/share/applications 2>/dev/null || true
+fi
+
+log "Obsidian $latest installed. Restart Obsidian if it is open."

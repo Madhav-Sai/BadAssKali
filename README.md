@@ -202,6 +202,8 @@ The full guide covers every step, how to do each one by hand, the fixes we hit a
 | `extract <archive>` | Extract tar, zip, 7z, rar, gzip, bzip2, or xz archives |
 | `gs` / `gl` / `gds` | Git status, graph log, and staged diff |
 | `aptu` / `aptup` | Refresh packages / refresh and upgrade |
+| `badasskali upgrade` | Update all tools: apt, pipx, cargo, Go, ProjectDiscovery, nuclei templates, Obsidian, shell and tmux plugins |
+| `bhstart` / `bhstop` / `bhcollect` | Run BloodHound CE and collect with the CE collector |
 | `ips` / `ports` / `myip` | Inspect local addresses, listeners, and public IP details |
 | `nmap-fast <target>` | Fast common-port scan for an authorized target |
 
@@ -225,6 +227,8 @@ badasskali backup
 badasskali snapshots
 badasskali rollback --yes
 badasskali update
+badasskali upgrade            # update every installed tool
+badasskali upgrade --dry-run  # show what it would run
 ```
 
 Configuration writes create restorable snapshots. Zsh, Ghostty and tmux use

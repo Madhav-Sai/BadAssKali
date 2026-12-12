@@ -45,6 +45,15 @@ seclists
 # --- AD / Windows / C2 / pivoting ---
 bloodhound
 bloodhound-ce-python
+sharphound
+netexec
+impacket-scripts
+certipy-ad
+mitm6
+krbrelayx
+ldeep
+python3-pypykatz
+python3-lsassy
 responder
 evil-winrm
 ligolo-ng
@@ -79,7 +88,12 @@ apktool
 jadx
 dex2jar
 
-# --- OSINT / recon ---
+# --- OSINT / recon / web discovery ---
+gowitness
+arjun
+dalfox
+uro
+trufflehog
 theharvester
 recon-ng
 whois
@@ -111,7 +125,8 @@ postgresql-client
 redis-tools
 
 # --- notes / reporting / productivity ---
-obsidian
+# Obsidian is installed from its official releases by the "obsidian" step
+# (bak-obsidian): Kali's package is several versions behind.
 cherrytree
 keepassxc
 pandoc
